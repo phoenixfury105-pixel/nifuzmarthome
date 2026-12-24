@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qircut Admin Dashboard</title>
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    :root {
+      --bg: radial-gradient(circle at 10% 10%, #dbeafe 0%, transparent 45%),
+            radial-gradient(circle at 90% 15%, #e0e7ff 0%, transparent 40%),
+            radial-gradient(circle at 50% 90%, #eef4ff 0%, #f8fafc 72%);
+      --glass: rgba(255, 255, 255, 0.58);
+      --glass-strong: rgba(255, 255, 255, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.94);
+      --shadow: 0 10px 28px rgba(31, 56, 100, 0.08);
+      --shadow-lift: 0 16px 36px rgba(37, 99, 235, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-2: #0ea5e9;
+      --indigo: #4f46e5;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --radius-card: 18px;
+      --radius-btn: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eef4ff;
+      background-image: var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login Screen */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow-lift), inset 0 1px 0 #fff;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    /* App Layout */
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 100vh;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      .admin-layout {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .sidebar {
+        position: static !important;
+        height: auto !important;
+      }
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      height: calc(100vh - 32px);
+      background: var(--glass-strong);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 18px 14px;
+      box-shadow: var(--shadow), inset 0 1px 0 #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .nav-item {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 11px 13px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s cubic-bezier(.22,1,.36,1);
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.85);
+      transform: translateX(3px);
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, var(--primary), var(--indigo));
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .glass-panel {
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      box-shadow: var(--shadow), inset 0 1px 0 #fff;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lift);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--text);
+    }
+    .kpi-sub {
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 4px;
+      color: var(--primary);
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 900px) {
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.96);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .input[readonly], .input:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .switch-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: var(--radius-btn);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--indigo));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .btn-soft {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--primary);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+
+    /* Image Upload Slots */
+    .img-upload-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .img-slot {
+      border: 2px dashed rgba(37, 99, 235, 0.3);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      position: relative;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .img-slot img {
+      width: 100%;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+    .img-slot input[type="file"] {
+      display: none;
+    }
+    .img-slot span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Data Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .prod-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #f1f5f9;
+    }
+    .pill {
+      display: inline-flex;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+    .pill-green { background: #dcfce7; color: #15803d; }
+    .pill-amber { background: #fef3c7; color: #b45309; }
+    .pill-red { background: #fee2e2; color: #b91c1c; }
+
+    /* Category Pills */
+    .cat-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .cat-tag button {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    /* Banner Cards */
+    .banner-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 700px) {
+      .banner-grid { grid-template-columns: 1fr; }
+    }
+    .banner-card {
+      background: #fff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .banner-card img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+    .banner-card-body {
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-lift);
+    }
+
+    /* Flipkart/Amazon-Style Shipping Parcel Label */
+    .shipping-label {
+      border: 2px solid #0f172a;
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      color: #000;
+      font-family: "Inter", Arial, sans-serif;
+    }
+    .sl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .sl-mode {
+      border: 2px solid #0f172a;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .sl-section {
+      border-bottom: 1px dashed #64748b;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .sl-barcode-wrap {
+      text-align: center;
+      padding-top: 4px;
+    }
+    .sl-barcode-wrap svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lift);
+      z-index: 3000;
+    }
+
+    /* Print only the shipping label */
+    @media print {
+      body * { visibility: hidden; }
+      #label-print-area, #label-print-area * { visibility: visible; }
+      #label-print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ADMIN LOGIN SCREEN -->
+  <section id="login-screen" class="login-shell">
+    <div class="login-card">
+      <div class="brand-badge">
+        <div class="brand-icon">Q</div>
+        <div>
+          <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">Qircut</div>
+          <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;">Admin Control Panel</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:14px;">
+        <button class="btn btn-primary" style="flex:1;padding:8px;" id="mode-pass-btn" onclick="switchLoginMode('password')">Password</button>
+        <button class="btn btn-soft" style="flex:1;padding:8px;" id="mode-otp-btn" onclick="switchLoginMode('otp')">6-Digit OTP</button>
+      </div>
+
+      <div class="form-group">
+        <label>Admin Email (Locked)</label>
+        <input class="input" id="login-email" type="email" value="nifuzmart@gmail.com" readonly />
+      </div>
+
+      <div id="login-password-pane">
+        <div class="form-group">
+          <label>Admin Password</label>
+          <input class="input" id="login-password" type="password" placeholder="Enter admin password" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:6px;" id="btn-pass-login" onclick="loginWithPassword()">Sign In to Dashboard</button>
+      </div>
+
+      <div id="login-otp-pane" class="hidden">
+        <button class="btn btn-soft" style="width:100%;margin-bottom:10px;" id="btn-send-admin-otp" onclick="sendAdminOtp()">Send 6-Digit Email OTP</button>
+        <div id="admin-otp-verify-box" class="hidden">
+          <div class="form-group">
+            <label>Enter 6-Digit OTP Code</label>
+            <input class="input" id="login-otp" type="text" maxlength="6" placeholder="123456" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" />
+          </div>
+          <button class="btn btn-success" style="width:100%;" onclick="verifyAdminOtp()">Verify OTP &amp; Enter</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="admin-app" class="admin-layout hidden">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-badge" style="margin-bottom:6px;padding-left:6px;">
+          <div class="brand-icon" style="width:38px;height:38px;font-size:17px;">Q</div>
+          <div>
+            <div style="font-size:17px;font-weight:800;">Qircut</div>
+            <div style="font-size:10px;font-weight:700;color:var(--primary);text-transform:uppercase;">Admin Console</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="overview" onclick="switchTab('overview')">Overview &amp; Analytics</button>
+          <button class="nav-item" data-tab="products" onclick="switchTab('products')">Products Manager</button>
+          <button class="nav-item" data-tab="banners" onclick="switchTab('banners')">Banners &amp; Categories</button>
+          <button class="nav-item" data-tab="orders" onclick="switchTab('orders')">Orders &amp; Labels</button>
+          <button class="nav-item" data-tab="reviews" onclick="switchTab('reviews')">Reviews Manager</button>
+          <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">Settings &amp; Danger Zone</button>
+        </nav>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid rgba(15,23,42,0.08);">
+        <div style="font-size:11px;color:var(--muted);padding:0 6px;">Signed in as<br/><strong style="color:var(--text);">nifuzmart@gmail.com</strong></div>
+        <button class="btn btn-danger btn-sm" style="width:100%;padding:9px;" onclick="logoutAdmin()">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title" style="font-size:19px;font-weight:800;">Overview &amp; Analytics</h1>
+          <div style="font-size:12px;color:var(--muted);">Real-time control panel for Qircut store</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-soft btn-sm" onclick="refreshAllData()">Sync Data</button>
+          <button class="btn btn-primary btn-sm" onclick="switchTab('products');resetProductForm();">+ New Product</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW & ANALYTICS -->
+      <section id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Sales</div>
+            <div class="kpi-value" id="kpi-sales">Rs 0</div>
+            <div class="kpi-sub">All non-cancelled orders</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Orders</div>
+            <div class="kpi-value" id="kpi-orders">0</div>
+            <div class="kpi-sub" id="kpi-orders-sub">0 pending</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Products</div>
+            <div class="kpi-value" id="kpi-products">0</div>
+            <div class="kpi-sub">Live in catalog</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Low / Out of Stock</div>
+            <div class="kpi-value" id="kpi-lowstock" style="color:var(--danger);">0</div>
+            <div class="kpi-sub">Stock 5 or below</div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="glass-panel">
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">Sales Revenue &amp; Orders Trend</h3>
+            <canvas id="salesChart" height="120"></canvas>
+          </div>
+          <div class="glass-panel">
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">Stock Health Breakdown</h3>
+            <canvas id="stockChart" height="120"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS MANAGER -->
+      <section id="tab-products" class="hidden">
+        <div class="glass-panel" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 id="prod-form-title" style="font-size:15px;font-weight:800;">Add New Product</h3>
+            <button class="btn btn-soft btn-sm" onclick="resetProductForm()">Clear Form</button>
+          </div>
+
+          <input type="hidden" id="prod-id" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Product Name *</label>
+              <input class="input" id="prod-name" placeholder="e.g. SG90 Micro Servo Motor" />
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <div style="display:flex;gap:6px;">
+                <select class="select" id="prod-category-select" onchange="syncCustomCategory()"></select>
+                <input class="input" id="prod-category-custom" placeholder="Custom..." style="max-width:130px;" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Price (Rs) *</label>
+              <input class="input" id="prod-price" type="number" min="0" placeholder="499" />
+            </div>
+            <div class="form-group">
+              <label>Manual Discount Amount (Rs subtracted directly)</label>
+              <input class="input" id="prod-discount" type="number" min="0" value="0" placeholder="e.g. 50" />
+            </div>
+            <div class="form-group">
+              <label>Offer Badge Text (optional)</label>
+              <input class="input" id="prod-badge" placeholder="e.g. 10% OFF or MEGA DEAL" />
+            </div>
+            <div class="form-group">
+              <label>Stock Quantity (0 = Auto Out of Stock)</label>
+              <input class="input" id="prod-stock" type="number" min="0" value="10" />
+            </div>
+            <div class="form-group">
+              <label>Delivery Charge (Rs)</label>
+              <input class="input" id="prod-delivery-charge" type="number" min="0" value="50" />
+            </div>
+            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end;">
+              <div class="switch-row">
+                <span>Is Offer Item</span>
+                <input type="checkbox" id="prod-is-offer" />
+              </div>
+              <div class="switch-row" style="margin-bottom:0;">
+                <span>Free Delivery (OFF = Paid)</span>
+                <input type="checkbox" id="prod-free-delivery" onchange="toggleDeliveryInput()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea class="textarea" id="prod-desc" rows="2" placeholder="Write concise product details..."></textarea>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">
+            Product Images (Upload from computer - auto-compressed to max 800px)
+          </label>
+          <div class="img-upload-grid">
+            <label class="img-slot" for="file-img-1">
+              <input type="file" id="file-img-1" accept="image/*" onchange="handleProductImage(1, this)" />
+              <img id="preview-img-1" class="hidden" alt="Image 1" />
+              <span id="label-img-1">+ Image 1 (Required)</span>
+            </label>
+            <label class="img-slot" for="file-img-2">
+              <input type="file" id="file-img-2" accept="image/*" onchange="handleProductImage(2, this)" />
+              <img id="preview-img-2" class="hidden" alt="Image 2" />
+              <span id="label-img-2">+ Image 2 (Optional)</span>
+            </label>
+            <label class="img-slot" for="file-img-3">
+              <input type="file" id="file-img-3" accept="image/*" onchange="handleProductImage(3, this)" />
+              <img id="preview-img-3" class="hidden" alt="Image 3" />
+              <span id="label-img-3">+ Image 3 (Optional)</span>
+            </label>
+          </div>
+
+          <button class="btn btn-primary" id="btn-save-product" onclick="saveProduct()">Save Product</button>
+        </div>
+
+        <div class="glass-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3 style="font-size:15px;font-weight:800;">All Products</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="input" id="prod-search" placeholder="Search products..." style="width:200px;padding:7px 12px;" oninput="renderProductsTable()" />
+              <select class="select" id="prod-filter-cat" style="width:150px;padding:7px 10px;" onchange="renderProductsTable()"></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Delivery</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: OFFER BANNERS & CATEGORIES -->
+      <section id="tab-banners" class="hidden">
+        <div class="glass-panel" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Upload Offer Banner</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Banner Title (Optional)</label>
+              <input class="input" id="banner-title" placeholder="e.g. Mega Electronics Sale" />
+            </div>
+            <div class="form-group">
+              <label>Position</label>
+              <select class="select" id="banner-position">
+                <option value="top">Top (Home Hero)</option>
+                <option value="bottom">Bottom (Home Footer)</option>
+              </select>
+            </div>
+          </div>
+          <label class="img-slot" for="file-banner" style="min-height:110px;margin-bottom:12px;">
+            <input type="file" id="file-banner" accept="image/*" onchange="handleBannerImage(this)" />
+            <img id="preview-banner" class="hidden" style="max-height:110px;width:auto;" alt="Banner Preview" />
+            <span id="label-banner">+ Click to upload Banner image from computer</span>
+          </label>
+          <button class="btn btn-primary" onclick="saveBanner()">Publish Offer Banner</button>
+          <div id="banners-list" class="banner-grid"></div>
+        </div>
+
+        <div class="glass-panel">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Store Categories Manager</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Add or remove categories shown in the Qircut store and product form.</p>
+          <div style="display:flex;gap:8px;max-width:420px;">
+            <input class="input" id="new-category-input" placeholder="e.g. IoT Boards" />
+            <button class="btn btn-primary" onclick="addCategory()">Add</button>
+          </div>
+          <div id="categories-list" class="cat-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ORDERS & SHIPPING LABELS -->
+      <section id="tab-orders" class="hidden">
+        <div class="glass-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="font-size:15px;font-weight:800;">Customer Orders &amp; Barcode Shipping Labels</h3>
+            <select class="select" id="order-filter-status" style="width:170px;padding:7px 10px;" onchange="renderOrdersTable()">
+              <option value="ALL">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Packed">Packed</option>
+              <option value="Shipped">Shipped</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Items &amp; Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Label</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: REVIEWS MANAGER -->
+      <section id="tab-reviews" class="hidden">
+        <div class="glass-panel">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">Customer Reviews Manager</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Customer</th>
+                  <th>Rating</th>
+                  <th>Comment</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="reviews-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: STORE SETTINGS & DANGER ZONE -->
+      <section id="tab-settings" class="hidden">
+        <div class="glass-panel" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">Store Settings</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Website Name (Locked / Read-Only)</label>
+              <input class="input" value="Qircut" readonly />
+            </div>
+            <div class="form-group">
+              <label>Feedback Email (Cash Memo)</label>
+              <input class="input" id="set-feedback-email" type="email" value="phoenixfury105@gmail.com" />
+            </div>
+            <div class="form-group">
+              <label>Default Delivery Charge (Rs)</label>
+              <input class="input" id="set-delivery-charge" type="number" min="0" value="50" />
+            </div>
+            <div class="form-group">
+              <label>UPI ID (for Online Payments)</label>
+              <input class="input" id="set-upi-id" placeholder="e.g. qircut@okaxis" />
+            </div>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">
+            Payment QR Code Image (Upload from computer)
+          </label>
+          <label class="img-slot" for="file-qr" style="max-width:240px;margin-bottom:12px;">
+            <input type="file" id="file-qr" accept="image/*" onchange="handleQrImage(this)" />
+            <img id="preview-qr" class="hidden" style="width:140px;height:140px;object-fit:contain;" alt="QR Code Preview" />
+            <span id="label-qr">+ Upload QR Code</span>
+          </label>
+
+          <button class="btn btn-primary" onclick="saveStoreSettings()">Save Store Settings</button>
+        </div>
+
+        <div class="glass-panel" style="border-color:rgba(239,68,68,0.35);background:rgba(254,242,242,0.8);">
+          <h3 style="font-size:15px;font-weight:800;color:#b91c1c;margin-bottom:6px;">Danger Zone</h3>
+          <p style="font-size:12.5px;color:#7f1d1d;margin-bottom:12px;">
+            Clearing all orders is permanent and requires verifying your admin password first.
+          </p>
+          <button class="btn btn-danger" onclick="openResetModal()">Reset / Clear All Orders</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SHIPPING LABEL MODAL (JsBarcode CODE128) -->
+  <div id="label-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:16px;font-weight:800;">Shipping Parcel Label</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeModal('label-modal')">Close</button>
+      </div>
+      <div id="label-print-area">
+        <div id="shipping-label-content" class="shipping-label"></div>
+      </div>
+      <div class="no-print" style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn btn-soft" style="flex:1;" onclick="closeModal('label-modal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASSWORD-PROTECTED RESET MODAL -->
+  <div id="reset-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:400px;">
+      <h3 style="font-size:16px;font-weight:800;color:#b91c1c;margin-bottom:6px;">Confirm Admin Reset</h3>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+        Enter the password for <strong>nifuzmart@gmail.com</strong> to clear all orders from the database.
+      </p>
+      <div class="form-group">
+        <label>Admin Password</label>
+        <input class="input" id="reset-password-input" type="password" placeholder="Enter admin password" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-danger" style="flex:1;" id="btn-confirm-reset" onclick="confirmResetOrders()">Verify &amp; Clear Orders</button>
+        <button class="btn btn-soft" style="flex:1;" onclick="closeModal('reset-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // ==========================================
+    // SUPABASE CONFIGURATION
+    // ==========================================
+    const SUPABASE_URL = "https://saojxfxzvnboturesnvt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable__8i4xuDn70OKl8Lznyz4eQ_tAYBkhbb";
+    const ADMIN_EMAIL = "nifuzmart@gmail.com";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const DEFAULT_CATEGORIES = ["Electronics", "Monitor", "Accessories", "IoT Boards", "Sensors", "General"];
+    const CAT_STORAGE_KEY = "qircut_admin_categories";
+
+    const state = {
+      products: [],
+      banners: [],
+      orders: [],
+      reviews: [],
+      categories: [],
+      settings: {
+        feedback_email: "phoenixfury105@gmail.com",
+        default_delivery_charge: 50,
+        upi_id: "",
+        qr_code_url: ""
+      },
+      prodImages: { 1: "", 2: "", 3: "" },
+      bannerImage: "",
+      qrImage: "",
+      salesChart: null,
+      stockChart: null
+    };
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.background = isErr ? "#b91c1c" : "#0f172a";
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    // Compress any uploaded image to max 800px JPEG/PNG Data URL
+    function compressImage(file, maxSize = 800, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error("No file selected"));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image file"));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w >= h) {
+                h = Math.round((h * maxSize) / w);
+                w = maxSize;
+              } else {
+                w = Math.round((w * maxSize) / h);
+                h = maxSize;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==========================================
+    // AUTHENTICATION FLOW
+    // ==========================================
+    function switchLoginMode(mode) {
+      document.getElementById("login-password-pane").classList.toggle("hidden", mode !== "password");
+      document.getElementById("login-otp-pane").classList.toggle("hidden", mode !== "otp");
+      document.getElementById("mode-pass-btn").className = mode === "password" ? "btn btn-primary" : "btn btn-soft";
+      document.getElementById("mode-otp-btn").className = mode === "otp" ? "btn btn-primary" : "btn btn-soft";
+    }
+
+    async function loginWithPassword() {
+      const password = document.getElementById("login-password").value;
+      if (!password) return showToast("Please enter admin password", true);
+      const btn = document.getElementById("btn-pass-login");
+      btn.disabled = true; btn.textContent = "Signing in...";
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: ADMIN_EMAIL,
+          password
+        });
+        if (error) throw error;
+        if (data?.user?.email !== ADMIN_EMAIL) throw new Error("Unauthorized account");
+        enterDashboard();
+      } catch (err) {
+        showToast(err.message || "Login failed", true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Sign In to Dashboard";
+      }
+    }
+
+    async function sendAdminOtp() {
+      const btn = document.getElementById("btn-send-admin-otp");
+      btn.disabled = true; btn.textContent = "Sending OTP...";
+      try {
+        const { error } = await sb.auth.signInWithOtp({
+          email: ADMIN_EMAIL,
+          options: { shouldCreateUser: false }
+        });
+        if (error) throw error;
+        document.getElementById("admin-otp-verify-box").classList.remove("hidden");
+        showToast("6-digit OTP sent to " + ADMIN_EMAIL);
+      } catch (err) {
+        showToast(err.message || "Failed to send OTP", true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Send 6-Digit Email OTP";
+      }
+    }
+
+    async function verifyAdminOtp() {
+      const token = document.getElementById("login-otp").value.trim();
+      if (token.length !== 6) return showToast("Enter 6-digit OTP code", true);
+      try {
+        const { data, error } = await sb.auth.verifyOtp({
+          email: ADMIN_EMAIL,
+          token,
+          type: "email"
+        });
+        if (error) throw error;
+        if (data?.user?.email !== ADMIN_EMAIL) throw new Error("Unauthorized account");
+        enterDashboard();
+      } catch (err) {
+        showToast(err.message || "OTP verification failed", true);
+      }
+    }
+
+    async function logoutAdmin() {
+      await sb.auth.signOut();
+      document.getElementById("admin-app").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("login-password").value = "";
+      showToast("Logged out successfully");
+    }
+
+    function enterDashboard() {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("admin-app").classList.remove("hidden");
+      loadCategories();
+      refreshAllData();
+    }
+
+    // ==========================================
+    // NAVIGATION & TABS
+    // ==========================================
+    const TAB_TITLES = {
+      overview: "Overview & Analytics",
+      products: "Products Manager",
+      banners: "Offer Banners & Categories",
+      orders: "Orders & Barcode Shipping Labels",
+      reviews: "Reviews Manager",
+      settings: "Store Settings & Danger Zone"
+    };
+
+    function switchTab(tab) {
+      Object.keys(TAB_TITLES).forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      document.getElementById("page-title").textContent = TAB_TITLES[tab];
+      if (tab === "overview") renderCharts();
+    }
+
+    // ==========================================
+    // DATA LOADING
+    // ==========================================
+    async function refreshAllData() {
+      try {
+        const [pRes, bRes, oRes, rRes, sRes] = await Promise.all([
+          sb.from("products").select("*").order("created_at", { ascending: false }),
+          sb.from("offer_banners").select("*").order("created_at", { ascending: false }),
+          sb.from("orders").select("*").order("created_at", { ascending: false }),
+          sb.from("reviews").select("*").order("created_at", { ascending: false }),
+          sb.from("store_settings").select("*").eq("id", 1).maybeSingle()
+        ]);
+        if (pRes.error) throw pRes.error;
+        state.products = pRes.data || [];
+        state.banners = bRes.data || [];
+        state.orders = oRes.data || [];
+        state.reviews = rRes.data || [];
+        if (sRes.data) state.settings = sRes.data;
+
+        // Merge any product categories into category list
+        state.products.forEach((p) => {
+          if (p.category && !state.categories.includes(p.category)) {
+            state.categories.push(p.category);
+          }
+        });
+        saveCategories();
+
+        renderCategoryControls();
+        renderOverview();
+        renderProductsTable();
+        renderBanners();
+        renderOrdersTable();
+        renderReviewsTable();
+        populateSettingsForm();
+        showToast("Dashboard synced");
+      } catch (err) {
+        showToast("Sync error: " + (err.message || "Unknown"), true);
+      }
+    }
+
+    // ==========================================
+    // CATEGORIES MANAGER
+    // ==========================================
+    function loadCategories() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || "null");
+        state.categories = Array.isArray(saved) && saved.length ? saved : [...DEFAULT_CATEGORIES];
+      } catch (_e) {
+        state.categories = [...DEFAULT_CATEGORIES];
+      }
+      renderCategoryControls();
+    }
+    function saveCategories() {
+      localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(state.categories));
+    }
+    function addCategory() {
+      const inp = document.getElementById("new-category-input");
+      const val = inp.value.trim();
+      if (!val) return showToast("Enter a category name", true);
+      if (!state.categories.some((c) => c.toLowerCase() === val.toLowerCase())) {
+        state.categories.push(val);
+        saveCategories();
+        renderCategoryControls();
+        showToast("Category added");
+      }
+      inp.value = "";
+    }
+    function removeCategory(name) {
+      state.categories = state.categories.filter((c) => c !== name);
+      saveCategories();
+      renderCategoryControls();
+      showToast("Category removed");
+    }
+    function renderCategoryControls() {
+      const opts = state.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      document.getElementById("prod-category-select").innerHTML = opts + `<option value="__custom__">+ Custom Category</option>`;
+      document.getElementById("prod-filter-cat").innerHTML = `<option value="ALL">All Categories</option>` + opts;
+      document.getElementById("categories-list").innerHTML = state.categories.map((c) => `
+        <span class="cat-tag">
+          ${esc(c)}
+          <button onclick="removeCategory('${esc(c)}')" title="Remove">&times;</button>
+        </span>
+      `).join("");
+    }
+    function syncCustomCategory() {
+      const sel = document.getElementById("prod-category-select").value;
+      const custom = document.getElementById("prod-category-custom");
+      if (sel === "__custom__") custom.focus();
+    }
+
+    // ==========================================
+    // OVERVIEW & CHARTS (Chart.js)
+    // ==========================================
+    function renderOverview() {
+      const validOrders = state.orders.filter((o) => o.order_status !== "Cancelled");
+      const totalSales = validOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+      const pendingCount = state.orders.filter((o) => o.order_status === "Pending").length;
+      const lowStockCount = state.products.filter((p) => Number(p.stock || 0) <= 5).length;
+
+      document.getElementById("kpi-sales").textContent = "Rs " + totalSales.toLocaleString("en-IN");
+      document.getElementById("kpi-orders").textContent = state.orders.length;
+      document.getElementById("kpi-orders-sub").textContent = `${pendingCount} pending`;
+      document.getElementById("kpi-products").textContent = state.products.length;
+      document.getElementById("kpi-lowstock").textContent = lowStockCount;
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      // Sales Revenue by Status / Recent Orders
+      const statuses = ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"];
+      const revByStatus = statuses.map((st) =>
+        state.orders.filter((o) => o.order_status === st).reduce((s, o) => s + Number(o.total_amount || 0), 0)
+      );
+      const countByStatus = statuses.map((st) =>
+        state.orders.filter((o) => o.order_status === st).length
+      );
+
+      const salesCtx = document.getElementById("salesChart");
+      if (state.salesChart) state.salesChart.destroy();
+      state.salesChart = new Chart(salesCtx, {
+        type: "bar",
+        data: {
+          labels: statuses,
+          datasets: [
+            {
+              label: "Revenue (Rs)",
+              data: revByStatus,
+              backgroundColor: "rgba(37, 99, 235, 0.78)",
+              borderRadius: 8
+            },
+            {
+              label: "Orders",
+              data: countByStatus,
+              type: "line",
+              borderColor: "#0ea5e9",
+              backgroundColor: "#0ea5e9",
+              yAxisID: "y1",
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true },
+            y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      // Stock Status Doughnut
+      const inStock = state.products.filter((p) => Number(p.stock || 0) > 5).length;
+      const lowStock = state.products.filter((p) => Number(p.stock || 0) > 0 && Number(p.stock || 0) <= 5).length;
+      const outStock = state.products.filter((p) => Number(p.stock || 0) <= 0).length;
+
+      const stockCtx = document.getElementById("stockChart");
+      if (state.stockChart) state.stockChart.destroy();
+      state.stockChart = new Chart(stockCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["In Stock (>5)", "Low Stock (1-5)", "Out of Stock"],
+          datasets: [{
+            data: [inStock, lowStock, outStock],
+            backgroundColor: ["#10b981", "#f59e0b", "#ef4444"],
+            borderWidth: 0
+          }]
+        },
+        options: { responsive: true, cutout: "64%" }
+      });
+    }
+
+    // ==========================================
+    // PRODUCTS MANAGER
+    // ==========================================
+    async function handleProductImage(slot, input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 800, 0.8);
+        state.prodImages[slot] = dataUrl;
+        const img = document.getElementById("preview-img-" + slot);
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        document.getElementById("label-img-" + slot).textContent = `Change Image ${slot}`;
+        showToast(`Image ${slot} ready`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function toggleDeliveryInput() {
+      const isFree = document.getElementById("prod-free-delivery").checked;
+      document.getElementById("prod-delivery-charge").disabled = isFree;
+      if (isFree) document.getElementById("prod-delivery-charge").value = 0;
+      else document.getElementById("prod-delivery-charge").value = state.settings.default_delivery_charge || 50;
+    }
+
+    function resetProductForm() {
+      document.getElementById("prod-form-title").textContent = "Add New Product";
+      document.getElementById("prod-id").value = "";
+      document.getElementById("prod-name").value = "";
+      document.getElementById("prod-category-custom").value = "";
+      document.getElementById("prod-price").value = "";
+      document.getElementById("prod-discount").value = "0";
+      document.getElementById("prod-badge").value = "";
+      document.getElementById("prod-stock").value = "10";
+      document.getElementById("prod-delivery-charge").value = state.settings.default_delivery_charge ?? 50;
+      document.getElementById("prod-delivery-charge").disabled = false;
+      document.getElementById("prod-is-offer").checked = false;
+      document.getElementById("prod-free-delivery").checked = false;
+      document.getElementById("prod-desc").value = "";
+      state.prodImages = { 1: "", 2: "", 3: "" };
+      [1, 2, 3].forEach((i) => {
+        const img = document.getElementById("preview-img-" + i);
+        img.src = "";
+        img.classList.add("hidden");
+        document.getElementById("label-img-" + i).textContent = i === 1 ? "+ Image 1 (Required)" : `+ Image ${i} (Optional)`;
+        document.getElementById("file-img-" + i).value = "";
+      });
+    }
+
+    async function saveProduct() {
+      const id = document.getElementById("prod-id").value.trim();
+      const name = document.getElementById("prod-name").value.trim();
+      const selCat = document.getElementById("prod-category-select").value;
+      const customCat = document.getElementById("prod-category-custom").value.trim();
+      const category = customCat || (selCat === "__custom__" ? "General" : selCat);
+      const price = Number(document.getElementById("prod-price").value || 0);
+      const discount_amount = Number(document.getElementById("prod-discount").value || 0);
+      const offer_badge = document.getElementById("prod-badge").value.trim() || null;
+      const stock = Number(document.getElementById("prod-stock").value || 0);
+      const is_offer = document.getElementById("prod-is-offer").checked;
+      const is_free_delivery = document.getElementById("prod-free-delivery").checked;
+      const delivery_charge = is_free_delivery ? 0 : Number(document.getElementById("prod-delivery-charge").value || 0);
+      const description = document.getElementById("prod-desc").value.trim();
+
+      if (!name || price <= 0) return showToast("Product Name and Price are required", true);
+      if (!state.prodImages[1]) return showToast("Image 1 is required", true);
+
+      const payload = {
+        name, category, price, discount_amount, offer_badge,
+        is_offer, is_free_delivery, delivery_charge, stock,
+        image_1: state.prodImages[1],
+        image_2: state.prodImages[2] || null,
+        image_3: state.prodImages[3] || null,
+        description
+      };
+
+      const btn = document.getElementById("btn-save-product");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        if (id) {
+          const { error } = await sb.from("products").update(payload).eq("id", id);
+          if (error) throw error;
+          showToast("Product updated!");
+        } else {
+          const { error } = await sb.from("products").insert(payload);
+          if (error) throw error;
+          showToast("Product added!");
+        }
+        if (customCat && !state.categories.includes(customCat)) {
+          state.categories.push(customCat);
+          saveCategories();
+        }
+        resetProductForm();
+        await refreshAllData();
+      } catch (err) {
+        showToast(err.message || "Failed to save product", true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Product";
+      }
+    }
+
+    function editProduct(id) {
+      const p = state.products.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById("prod-form-title").textContent = "Edit Product";
+      document.getElementById("prod-id").value = p.id;
+      document.getElementById("prod-name").value = p.name || "";
+      document.getElementById("prod-category-select").value = state.categories.includes(p.category) ? p.category : "__custom__";
+      document.getElementById("prod-category-custom").value = state.categories.includes(p.category) ? "" : (p.category || "");
+      document.getElementById("prod-price").value = p.price || 0;
+      document.getElementById("prod-discount").value = p.discount_amount || 0;
+      document.getElementById("prod-badge").value = p.offer_badge || "";
+      document.getElementById("prod-stock").value = p.stock ?? 0;
+      document.getElementById("prod-is-offer").checked = !!p.is_offer;
+      document.getElementById("prod-free-delivery").checked = !!p.is_free_delivery;
+      document.getElementById("prod-delivery-charge").value = p.delivery_charge ?? 50;
+      document.getElementById("prod-delivery-charge").disabled = !!p.is_free_delivery;
+      document.getElementById("prod-desc").value = p.description || "";
+
+      state.prodImages = { 1: p.image_1 || "", 2: p.image_2 || "", 3: p.image_3 || "" };
+      [1, 2, 3].forEach((i) => {
+        const img = document.getElementById("preview-img-" + i);
+        if (state.prodImages[i]) {
+          img.src = state.prodImages[i];
+          img.classList.remove("hidden");
+          document.getElementById("label-img-" + i).textContent = `Change Image ${i}`;
+        } else {
+          img.src = "";
+          img.classList.add("hidden");
+          document.getElementById("label-img-" + i).textContent = i === 1 ? "+ Image 1 (Required)" : `+ Image ${i} (Optional)`;
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function adjustStock(id, delta) {
+      const p = state.products.find((x) => x.id === id);
+      if (!p) return;
+      const next = Math.max(0, Number(p.stock || 0) + delta);
+      const { error } = await sb.from("products").update({ stock: next }).eq("id", id);
+      if (error) return showToast(error.message, true);
+      p.stock = next;
+      renderProductsTable();
+      renderOverview();
+      showToast(`Stock updated to ${next}`);
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm("Delete this product permanently?")) return;
+      const { error } = await sb.from("products").delete().eq("id", id);
+      if (error) return showToast(error.message, true);
+      showToast("Product deleted");
+      await refreshAllData();
+    }
+
+    function renderProductsTable() {
+      const q = (document.getElementById("prod-search").value || "").trim().toLowerCase();
+      const cat = document.getElementById("prod-filter-cat").value || "ALL";
+      const list = state.products.filter((p) => {
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
+        const matchC = cat === "ALL" || p.category === cat;
+        return matchQ && matchC;
+      });
+      const tbody = document.getElementById("products-tbody");
+      tbody.innerHTML = list.length ? list.map((p) => {
+        const net = Math.max(0, Number(p.price || 0) - Number(p.discount_amount || 0));
+        const stockBadge = Number(p.stock) <= 0
+          ? `<span class="pill pill-red">Out</span>`
+          : (Number(p.stock) <= 5 ? `<span class="pill pill-amber">${p.stock}</span>` : `<span class="pill pill-green">${p.stock}</span>`);
+        return `
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img class="prod-thumb" src="${esc(p.image_1)}" alt="" />
+                <div>
+                  <div style="font-weight:700;">${esc(p.name)}</div>
+                  ${p.offer_badge ? `<span class="pill pill-blue">${esc(p.offer_badge)}</span>` : ""}
+                </div>
+              </div>
+            </td>
+            <td>${esc(p.category)}</td>
+            <td>
+              <strong>Rs ${net}</strong>
+              ${Number(p.discount_amount) > 0 ? `<div style="font-size:11px;color:var(--muted);text-decoration:line-through;">Rs ${p.price}</div>` : ""}
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button class="btn btn-soft btn-sm" onclick="adjustStock('${esc(p.id)}', -1)">-</button>
+                ${stockBadge}
+                <button class="btn btn-soft btn-sm" onclick="adjustStock('${esc(p.id)}', 1)">+</button>
+              </div>
+            </td>
+            <td>${p.is_free_delivery ? `<span class="pill pill-green">Free</span>` : `Rs ${p.delivery_charge ?? 50}`}</td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-soft btn-sm" onclick="editProduct('${esc(p.id)}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteProduct('${esc(p.id)}')">Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No products found.</td></tr>`;
+    }
+
+    // ==========================================
+    // OFFER BANNERS
+    // ==========================================
+    async function handleBannerImage(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 800, 0.82);
+        state.bannerImage = dataUrl;
+        const img = document.getElementById("preview-banner");
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        document.getElementById("label-banner").textContent = "Change Banner Image";
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function saveBanner() {
+      if (!state.bannerImage) return showToast("Please upload a banner image", true);
+      const title = document.getElementById("banner-title").value.trim();
+      const position = document.getElementById("banner-position").value;
+      const { error } = await sb.from("offer_banners").insert({
+        image_url: state.bannerImage,
+        position,
+        title: title || null
+      });
+      if (error) return showToast(error.message, true);
+      state.bannerImage = "";
+      document.getElementById("banner-title").value = "";
+      document.getElementById("preview-banner").classList.add("hidden");
+      document.getElementById("label-banner").textContent = "+ Click to upload Banner image from computer";
+      document.getElementById("file-banner").value = "";
+      showToast("Banner published!");
+      await refreshAllData();
+    }
+
+    async function deleteBanner(id) {
+      if (!confirm("Delete this banner?")) return;
+      const { error } = await sb.from("offer_banners").delete().eq("id", id);
+      if (error) return showToast(error.message, true);
+      showToast("Banner deleted");
+      await refreshAllData();
+    }
+
+    function renderBanners() {
+      const el = document.getElementById("banners-list");
+      el.innerHTML = state.banners.length ? state.banners.map((b) => `
+        <div class="banner-card">
+          <img src="${esc(b.image_url)}" alt="${esc(b.title || "Banner")}" />
+          <div class="banner-card-body">
+            <div>
+              <div style="font-size:13px;font-weight:700;">${esc(b.title || "Untitled Banner")}</div>
+              <span class="pill pill-blue">${esc(b.position || "top")}</span>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deleteBanner('${esc(b.id)}')">Delete</button>
+          </div>
+        </div>`).join("") : `<div style="font-size:12.5px;color:var(--muted);">No banners uploaded yet.</div>`;
+    }
+
+    // ==========================================
+    // ORDERS & BARCODE SHIPPING LABELS
+    // ==========================================
+    function renderOrdersTable() {
+      const filter = document.getElementById("order-filter-status").value || "ALL";
+      const list = state.orders.filter((o) => filter === "ALL" || o.order_status === filter);
+      const tbody = document.getElementById("orders-tbody");
+      tbody.innerHTML = list.length ? list.map((o) => {
+        const itemsText = (o.items || []).map((i) => `${esc(i.name)} x${i.qty}`).join("<br/>");
+        const statuses = ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"];
+        return `
+          <tr>
+            <td>
+              <strong>${esc(o.order_number)}</strong>
+              <div style="font-size:10.5px;color:var(--muted);">${new Date(o.created_at).toLocaleDateString()}</div>
+            </td>
+            <td>
+              <div style="font-weight:700;">${esc(o.customer_name)}</div>
+              <div style="font-size:11px;color:var(--muted);">${esc(o.phone)}</div>
+              <div style="font-size:11px;color:var(--muted);max-width:220px;">${esc(o.address)}</div>
+            </td>
+            <td>
+              <div style="font-size:11.5px;margin-bottom:4px;">${itemsText}</div>
+              <div style="font-size:11px;color:var(--muted);">Sub: Rs ${o.subtotal} | Del: Rs ${o.delivery_total}</div>
+              <strong>Total: Rs ${o.total_amount}</strong>
+            </td>
+            <td>
+              <span class="pill ${o.payment_method === "COD" ? "pill-amber" : "pill-green"}">${esc(o.payment_method)}</span>
+            </td>
+            <td>
+              <select class="select" style="padding:6px 8px;font-size:12px;width:130px;" onchange="updateOrderStatus('${esc(o.id)}', this.value)">
+                ${statuses.map((s) => `<option value="${s}" ${o.order_status === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="openShippingLabel('${esc(o.id)}')">Print Label</button>
+            </td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No orders found.</td></tr>`;
+    }
+
+    async function updateOrderStatus(id, status) {
+      const { error } = await sb.from("orders").update({ order_status: status }).eq("id", id);
+      if (error) return showToast(error.message, true);
+      const o = state.orders.find((x) => x.id === id);
+      if (o) o.order_status = status;
+      renderOverview();
+      showToast("Order status updated to " + status);
+    }
+
+    function openShippingLabel(id) {
+      const o = state.orders.find((x) => x.id === id);
+      if (!o) return;
+      const mode = o.payment_method === "COD" ? "COD" : "PREPAID";
+      const itemsHtml = (o.items || []).map((i) => `<div>- ${esc(i.name)} (Qty: ${i.qty})</div>`).join("");
+
+      document.getElementById("shipping-label-content").innerHTML = `
+        <div class="sl-header">
+          <div>
+            <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">QIRCUT</div>
+            <div style="font-size:10px;font-weight:700;">EXPRESS PARCEL LABEL</div>
+          </div>
+          <div class="sl-mode">${mode}</div>
+        </div>
+        <div class="sl-section">
+          <strong>SHIP TO:</strong><br/>
+          <span style="font-size:14px;font-weight:800;">${esc(o.customer_name)}</span><br/>
+          ${esc(o.address)}<br/>
+          <strong>Phone:</strong> ${esc(o.phone)}
+        </div>
+        <div class="sl-section">
+          <strong>ORDER #:</strong> ${esc(o.order_number)} &nbsp; | &nbsp;
+          <strong>AMOUNT:</strong> Rs ${o.total_amount}<br/>
+          <strong>ITEMS:</strong>
+          ${itemsHtml}
+        </div>
+        <div class="sl-barcode-wrap">
+          <svg id="label-barcode-svg"></svg>
+          <div style="font-size:10px;margin-top:4px;color:#475569;">Support: ${esc(state.settings.feedback_email || "phoenixfury105@gmail.com")}</div>
+        </div>
+      `;
+      document.getElementById("label-modal").classList.remove("hidden");
+      try {
+        JsBarcode("#label-barcode-svg", String(o.order_number || "QR-00000"), {
+          format: "CODE128",
+          lineColor: "#000",
+          width: 2,
+          height: 54,
+          displayValue: true,
+          fontSize: 13
+        });
+      } catch (_e) {}
+    }
+
+    // ==========================================
+    // REVIEWS MANAGER
+    // ==========================================
+    function renderReviewsTable() {
+      const tbody = document.getElementById("reviews-tbody");
+      tbody.innerHTML = state.reviews.length ? state.reviews.map((r) => {
+        const p = state.products.find((x) => x.id === r.product_id);
+        return `
+          <tr>
+            <td><strong>${esc(p ? p.name : r.product_id)}</strong></td>
+            <td>${esc(r.user_name)}</td>
+            <td><span class="pill pill-amber">${r.rating} / 5</span></td>
+            <td style="max-width:300px;">${esc(r.comment)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteReview('${esc(r.id)}')">Delete</button></td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No reviews yet.</td></tr>`;
+    }
+
+    async function deleteReview(id) {
+      if (!confirm("Delete this review?")) return;
+      const { error } = await sb.from("reviews").delete().eq("id", id);
+      if (error) return showToast(error.message, true);
+      showToast("Review deleted");
+      await refreshAllData();
+    }
+
+    // ==========================================
+    // STORE SETTINGS & DANGER ZONE
+    // ==========================================
+    function populateSettingsForm() {
+      document.getElementById("set-feedback-email").value = state.settings.feedback_email || "phoenixfury105@gmail.com";
+      document.getElementById("set-delivery-charge").value = state.settings.default_delivery_charge ?? 50;
+      document.getElementById("set-upi-id").value = state.settings.upi_id || "";
+      state.qrImage = state.settings.qr_code_url || "";
+      const img = document.getElementById("preview-qr");
+      if (state.qrImage) {
+        img.src = state.qrImage;
+        img.classList.remove("hidden");
+        document.getElementById("label-qr").textContent = "Change QR Code";
+      }
+    }
+
+    async function handleQrImage(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 600, 0.9);
+        state.qrImage = dataUrl;
+        const img = document.getElementById("preview-qr");
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        document.getElementById("label-qr").textContent = "Change QR Code";
+        showToast("QR image ready");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function saveStoreSettings() {
+      const payload = {
+        id: 1,
+        feedback_email: document.getElementById("set-feedback-email").value.trim() || "phoenixfury105@gmail.com",
+        default_delivery_charge: Number(document.getElementById("set-delivery-charge").value || 50),
+        upi_id: document.getElementById("set-upi-id").value.trim(),
+        qr_code_url: state.qrImage || "",
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from("store_settings").upsert(payload);
+      if (error) return showToast(error.message, true);
+      state.settings = payload;
+      showToast("Store settings saved!");
+    }
+
+    function openResetModal() {
+      document.getElementById("reset-password-input").value = "";
+      document.getElementById("reset-modal").classList.remove("hidden");
+    }
+
+    async function confirmResetOrders() {
+      const pw = document.getElementById("reset-password-input").value;
+      if (!pw) return showToast("Enter admin password", true);
+      const btn = document.getElementById("btn-confirm-reset");
+      btn.disabled = true; btn.textContent = "Verifying...";
+      try {
+        const { error: authErr } = await sb.auth.signInWithPassword({ email: ADMIN_EMAIL, password: pw });
+        if (authErr) throw new Error("Incorrect admin password");
+        const { error: delErr } = await sb.from("orders").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+        if (delErr) throw delErr;
+        closeModal("reset-modal");
+        showToast("All orders cleared successfully");
+        await refreshAllData();
+      } catch (err) {
+        showToast(err.message || "Reset failed", true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Verify & Clear Orders";
+      }
+    }
+
+    // ==========================================
+    // BOOTSTRAP
+    // ==========================================
+    (async function init() {
+      try {
+        const { data } = await sb.auth.getSession();
+        const user = data?.session?.user;
+        if (user && user.email === ADMIN_EMAIL) {
+          enterDashboard();
+        }
+      } catch (_e) {}
+    })();
+  </script>
+</body>
+</html>

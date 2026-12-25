@@ -1,23 +1,31 @@
 {
+  "id": "/",
   "name": "nifuzmart",
   "short_name": "nifuzmart",
   "description": "Shop electronics, robotics boards and gadgets at nifuzmart.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#eef4ff",
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpolygon points='12,48 30,16 30,48' fill='white'/%3E%3Cpolygon points='34,16 52,16 34,48' fill='white'/%3E%3C/svg%3E",
+      "src": "/icon_192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpolygon points='12,48 30,16 30,48' fill='white'/%3E%3Cpolygon points='34,16 52,16 34,48' fill='white'/%3E%3C/svg%3E",
+      "src": "/icon_512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]
